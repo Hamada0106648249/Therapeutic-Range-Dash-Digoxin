@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Therapeutic Range Dash — Digoxin (By Dr. Ahmed Sayed)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body{font-family:'Poppins',ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    .card{border-radius:16px;box-shadow:0 8px 22px rgba(2,6,23,.08)}
+    .badge{border-radius:999px;padding:.25rem .6rem;font-weight:700}
+    .muted{color:#64748b}.ok{color:#059669}.warn{color:#d97706}.danger{color:#dc2626}
+    .tick{width:100%;height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+    .tick>div{height:100%;background:#10b981}
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+  <!-- HEADER -->
+  <header class="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800">Therapeutic Range Dash</h1>
+        <p class="text-slate-500 text-sm">By Dr. Ahmed Sayed • Make rapid decisions to keep patients in the safe digoxin range</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="badge bg-sky-100 text-sky-800" id="round">Round 0/10</span>
+        <span class="badge bg-emerald-100 text-emerald-800" id="score">Score: 0</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- INTRO -->
+    <section id="intro" class="card bg-white p-6">
+      <h2 class="text-xl font-bold text-slate-800 mb-2">Welcome to Therapeutic Range Dash</h2>
+      <p class="text-slate-700">You will face a sequence of short, fast clinical scenarios. For each patient, choose actions to keep digoxin levels in the <strong>safe range (≈0.5–2.0 ng/mL)</strong>, avoid toxicity, and act decisively when Fab is indicated.</p>
+      <ul class="list-disc pl-6 text-slate-600 mt-2">
+        <li>Electrolytes matter: low K⁺/Mg²⁺ and high Ca²⁺ increase risk.</li>
+        <li>Amiodarone slows digoxin clearance; loop diuretics lower K⁺/Mg²⁺.</li>
+        <li>Fab is for life‑threatening toxicity (use only when truly indicated).</li>
+      </ul>
+      <div class="mt-4 grid md:grid-cols-3 gap-4 items-end">
+        <label class="text-sm text-slate-600">Difficulty
+          <select id="difficulty" class="ml-2 border rounded px-3 py-2 text-sm w-full">
+            <option value="easy" selected>Easy (25 s / case)</option>
+            <option value="std">Standard (18 s / case)</option>
+            <option value="hard">Hard (12 s / case)</option>
+          </select>
+        </label>
+        <label class="text-sm text-slate-600">Rounds
+          <select id="rounds" class="ml-2 border rounded px-3 py-2 text-sm w-full">
+            <option value="6">6</option>
+            <option value="8">8</option>
+            <option value="10" selected>10</option>
+          </select>
+        </label>
+        <button id="btnStart" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-6 rounded-lg">Start</button>
+      </div>
+    </section>
+
+    <!-- GAME BOARD -->
+    <section id="board" class="card bg-white p-6 hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-lg font-bold text-slate-800">Case <span id="caseId">1</span></h3>
+        <div class="tick w-64"><div id="timerbar" style="width:100%"></div></div>
+      </div>
+      <div class="grid md:grid-cols-3 gap-4 mt-3">
+        <div class="md:col-span-2 space-y-3">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div class="bg-slate-50 border rounded p-3">
+              <div class="text-xs text-slate-500">Patient</div>
+              <div id="pDemo" class="font-semibold">—</div>
+            </div>
+            <div class="bg-slate-50 border rounded p-3">
+              <div class="text-xs text-slate-500">Comorbidities / Interactions</div>
+              <div id="pCx" class="font-semibold">—</div>
+            </div>
+            <div class="bg-slate-50 border rounded p-3">
+              <div class="text-xs text-slate-500">Electrolytes (K⁺ / Mg²⁺ / Ca²⁺)</div>
+              <div id="pEly" class="font-semibold">—</div>
+            </div>
+            <div class="bg-slate-50 border rounded p-3">
+              <div class="text-xs text-slate-500">Level</div>
+              <div id="pLvl" class="font-semibold">—</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mt-2">
+            <label class="inline-flex items-center gap-2 bg-slate-100 px-3 py-2 rounded">Dose
+              <select id="dose" class="bg-white border rounded px-2 py-1 text-sm">
+                <option value="0">Hold</option>
+                <option value="0.125">0.125 mg</option>
+                <option value="0.25" selected>0.25 mg</option>
+              </select>
+            </label>
+            <button id="btnElect" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-2 rounded">Correct K⁺/Mg²⁺</button>
+            <button id="btnOrder" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-2 rounded">Order level</button>
+            <button id="btnFab" class="bg-rose-200 text-rose-700 px-3 py-2 rounded cursor-not-allowed" disabled>Give Fab</button>
+            <button id="btnSubmit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded">Submit</button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-3 text-sm mt-2">
+            <div class="bg-white border rounded p-3"><div class="text-slate-500 text-xs">Day</div><div id="gDay" class="text-xl font-bold">1/1</div></div>
+            <div class="bg-white border rounded p-3"><div class="text-slate-500 text-xs">Predicted Level</div><div id="gPred" class="text-xl font-bold">—</div></div>
+            <div class="bg-white border rounded p-3"><div class="text-slate-500 text-xs">Status</div><div id="gStat" class="text-xl font-bold muted">—</div></div>
+            <div class="bg-white border rounded p-3"><div class="text-slate-500 text-xs">Score Δ</div><div id="gDelta" class="text-xl font-bold">0</div></div>
+          </div>
+          <p id="feedback" class="text-sm mt-1"></p>
+        </div>
+
+        <div class="md:col-span-1">
+          <canvas id="ecg" width="360" height="220" class="bg-slate-100 rounded"></canvas>
+          <p class="text-xs text-slate-500 mt-2">ECG sketch reacts to predicted status.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="results" class="card bg-white p-6 hidden text-center">
+      <div class="text-7xl mb-3">🏁</div>
+      <h3 class="text-2xl font-bold text-slate-800">Dash Complete</h3>
+      <p class="text-slate-600">Final score: <span id="finalScore" class="font-semibold">0</span></p>
+      <div class="mt-3">
+        <button class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded" onclick="location.reload()">Play Again</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  // ---------- helpers
+  const $ = (s,r=document)=> r.querySelector(s); const $$=(s,r=document)=> Array.from(r.querySelectorAll(s));
+  const clamp=(v,min,max)=> Math.max(min,Math.min(max,v));
+  function drawECG(canvas, rate=70, noise=0){ const ctx=canvas.getContext('2d'); const w=canvas.width,h=canvas.height; ctx.clearRect(0,0,w,h); ctx.fillStyle='#e2e8f0'; for(let x=0;x<w;x+=20){ctx.fillRect(x,0,1,h)} for(let y=0;y<h;y+=20){ctx.fillRect(0,y,w,1)} ctx.strokeStyle='#0ea5e9'; ctx.lineWidth=2; ctx.beginPath(); const bpm=clamp(rate,30,160); const cycle=w/(bpm/60*5); let y0=h*0.6; for(let x=0;x<w;x++){ const t=(x%cycle)/cycle; let y=y0; if(t<0.05) y=y0-30; else if(t<0.08) y=y0+22; else if(t<0.12) y=y0-40; else if(t<0.20) y=y0+8; y += (Math.random()-0.5)*noise; if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.stroke(); }
+
+  // ---------- clinical logic
+  const SAFE_MIN=0.5, SAFE_MAX=2.0; // ng/mL
+  function classify(c){ if(c<SAFE_MIN) return {lab:'Sub-therapeutic', cls:'muted'}; if(c<=SAFE_MAX) return {lab:'Safe', cls:'ok'}; if(c<=3.0) return {lab:'Borderline', cls:'warn'}; if(c<=4.0) return {lab:'Toxic', cls:'danger'}; return {lab:'Highly toxic — Fab indicated', cls:'danger'} }
+
+  // PK-ish helper (simple instructional model)
+  function baseDoseToConc(d){ if(d<=0) return 0; if(d<=0.125) return 0.35; if(d<=0.25) return 0.7; return 1.0 }
+
+  // ---------- case factory
+  function randBetween(a,b){ return +(a + Math.random()*(b-a)).toFixed(1) }
+  const names=['Omar','Layla','Youssef','Mariam','Hassan','Nour','Khaled','Sara','Huda','Ali'];
+  function makeCase(round){
+    const age = Math.floor(40+Math.random()*45);
+    const egfr = Math.floor(30+Math.random()*70); // mL/min
+    const amio = Math.random()<0.25; const loop = Math.random()<0.35;
+    let k = randBetween(3.1,4.4); if(loop) k = randBetween(2.8,4.0);
+    let mg = randBetween(1.5,2.1); if(loop) mg = randBetween(1.2,1.9);
+    let ca = randBetween(8.6,10.8);
+    let current = +(Math.random()*2.6+0.2).toFixed(1);
+    return {
+      id: round,
+      name: names[Math.floor(Math.random()*names.length)], age, egfr, amio, loop,
+      k, mg, ca, current
+    }
+  }
+
+  // ---------- state
+  let N_ROUNDS = 10, tPer=25, round=0, score=0, active=null, timerId=null, timeLeft=25;
+
+  function setupTimers(){ const diff=$('#difficulty').value; if(diff==='easy') tPer=25; else if(diff==='std') tPer=18; else tPer=12; N_ROUNDS = +$('#rounds').value; }
+
+  function start(){ setupTimers(); $('#intro').classList.add('hidden'); $('#board').classList.remove('hidden'); nextRound(); }
+
+  function nextRound(){ round++; if(round>N_ROUNDS){ endGame(); return; } active = makeCase(round); renderCase(); startTimer(); }
+
+  function renderCase(){ $('#round').textContent = `Round ${round}/${N_ROUNDS}`; $('#caseId').textContent = round; $('#pDemo').textContent = `${active.name}, ${active.age} y • eGFR ${active.egfr} mL/min`; const cx=[]; if(active.amio) cx.push('on Amiodarone'); if(active.loop) cx.push('on Loop diuretic'); $('#pCx').textContent = cx.length? cx.join(', '): '—'; $('#pEly').textContent = `${active.k} / ${active.mg} / ${active.ca}`; $('#pLvl').textContent = `${active.current.toFixed(1)} ng/mL`; $('#gDay').textContent = '1/1'; $('#gPred').textContent='—'; $('#gStat').textContent='—'; $('#gStat').className='text-xl font-bold muted'; $('#gDelta').textContent='0'; $('#feedback').textContent=''; $('#btnFab').disabled=true; $('#btnFab').className='bg-rose-200 text-rose-700 px-3 py-2 rounded cursor-not-allowed'; drawECG($('#ecg'), 78, 0.8); }
+
+  function predict(){ // one-step prediction after chosen actions
+    const d = +$('#dose').value; let k=active.k, mg=active.mg, ca=active.ca; if(window._elyFixed) { k=Math.max(k,4.2); mg=Math.max(mg,2.0); }
+    let conc = active.current*(active.amio?0.75:0.65) + baseDoseToConc(d); // simple clear+input
+    // electrolyte risk nudges
+    if(k<3.5) conc += 0.2; if(mg<1.7) conc += 0.1; if(ca>10.5) conc += 0.2;
+    conc = +conc.toFixed(1);
+    const cls=classify(conc); $('#gPred').textContent = `${conc.toFixed(1)} ng/mL`; $('#gStat').textContent=cls.lab; $('#gStat').className='text-xl font-bold '+cls.cls; drawECG($('#ecg'), clamp(78 - (conc-1)*12, 40, 120), cls.lab.includes('Toxic')?2:0.8);
+    if(conc>4.0){ $('#btnFab').disabled=false; $('#btnFab').className='bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded'; } else { $('#btnFab').disabled=true; $('#btnFab').className='bg-rose-200 text-rose-700 px-3 py-2 rounded cursor-not-allowed'; }
+    return conc;
+  }
+
+  function submit(decision){ // score decision
+    stopTimer(); const conc=predict(); let delta=0, msg=''; const gaveFab = decision.fab||false; const cls=classify(conc);
+    if(cls.lab==='Safe') { delta+=10; msg='Great: in range.'; }
+    else if(cls.lab==='Sub-therapeutic') { delta+=3; msg='Low: acceptable if symptoms require up‑titration.'; }
+    else if(cls.lab.includes('Borderline')) { delta+=2; msg='Borderline high: monitor and reconsider dose.'; }
+    else if(cls.lab==='Toxic') { delta-=4; msg='Toxic: reduce dose and correct electrolytes.'; }
+    else if(cls.lab.includes('Highly')) { delta-=8; msg='Highly toxic: Fab should be considered when criteria met.'; if(gaveFab) { delta+=12; msg='Fab given appropriately for very high level.'; }}
+    if(window._elyFixed) delta+=2; if(decision.ordered) delta+=1; if(decision.dose===0) delta+= (conc>2.5?2:0); // small rationality bonus
+    score += Math.max(-10, delta); $('#gDelta').textContent = (delta>=0?'+':'')+delta; $('#score').textContent = 'Score: '+score; $('#feedback').textContent = msg; setTimeout(()=> nextRound(), 900);
+  }
+
+  function startTimer(){ timeLeft=tPer; const bar=$('#timerbar'); clearInterval(timerId); timerId=setInterval(()=>{ timeLeft-=0.1; const pct = Math.max(0, Math.min(1, timeLeft/tPer)); bar.style.width = (pct*100)+'%'; if(timeLeft<=0){ clearInterval(timerId); submit({dose:+$('#dose').value, ordered:false, fab:false}); } }, 100); }
+  function stopTimer(){ clearInterval(timerId); }
+
+  // ---------- events
+  document.addEventListener('DOMContentLoaded', ()=>{
+    $('#btnStart').addEventListener('click', start);
+    $('#dose').addEventListener('change', ()=> predict());
+    $('#btnElect').addEventListener('click', ()=>{ window._elyFixed=true; $('#pEly').textContent = `${Math.max(active.k,4.2).toFixed(1)} / ${Math.max(active.mg,2.0).toFixed(1)} / ${active.ca.toFixed(1)}`; predict(); });
+    $('#btnOrder').addEventListener('click', ()=>{ window._ordered=true; const p=$('#pLvl'); p.textContent = `${predict().toFixed(1)} ng/mL (ordered)`; });
+    $('#btnFab').addEventListener('click', ()=>{ if($('#btnFab').disabled) return; window._gaveFab=true; $('#pLvl').textContent = 'Fab administered'; });
+    $('#btnSubmit').addEventListener('click', ()=>{ const decision={ dose:+$('#dose').value, ordered:!!window._ordered, fab:!!window._gaveFab }; submit(decision); window._elyFixed=false; window._ordered=false; window._gaveFab=false; });
+  });
+
+  function endGame(){ $('#board').classList.add('hidden'); $('#results').classList.remove('hidden'); $('#finalScore').textContent = score; }
+  </script>
+
+  <!-- Educational references (for learners):
+    • Therapeutic digoxin range (~0.5–2.0 ng/mL): Cleveland Clinic — https://my.clevelandclinic.org/health/treatments/24910-digoxin-levels
+    • Digoxin pharmacology, interactions (amiodarone), and toxicity: StatPearls — https://www.ncbi.nlm.nih.gov/books/NBK556025/
+    • DigiFab (digoxin immune Fab) label / indications: FDA — https://www.fda.gov/media/74693/download
+  -->
+</body>
+</html>
